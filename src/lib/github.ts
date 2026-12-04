@@ -67,10 +67,14 @@ export async function fetchGitHubContributions(
           "User-Agent": "portfolio-website",
         },
         body: JSON.stringify(graphqlQuery),
-        next: { revalidate: 3600 },
+        cache: "no-store",
       });
 
-      if (res.ok) {
+      if (!res.ok) {
+        console.error(
+          `GraphQL GitHub fetch returned HTTP ${res.status}, attempting public REST API fallback`
+        );
+      } else {
         const json = await res.json();
         const calendar =
           json.data?.user?.contributionsCollection?.contributionCalendar;
@@ -103,6 +107,11 @@ export async function fetchGitHubContributions(
             updatedAt: new Date().toISOString(),
           };
         }
+
+        console.error(
+          "GraphQL GitHub response missing contributionCalendar, attempting public REST API fallback",
+          json.errors || ""
+        );
       }
     } catch (err) {
       console.error("GraphQL GitHub fetch failed, attempting public REST API fallback:", err);
@@ -113,7 +122,7 @@ export async function fetchGitHubContributions(
   try {
     const res = await fetch(
       `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`,
-      { next: { revalidate: 86400 } }
+      { cache: "no-store" }
     );
 
     if (res.ok) {
@@ -128,7 +137,7 @@ export async function fetchGitHubContributions(
         return {
           date: c.date,
           count: c.count || 0,
-          level: c.level !== undefined ? c.level : calculateLevel(c.count || 0),
+          level: calculateLevel(c.count || 0),
           weekday: isNaN(d.getTime()) ? 0 : d.getDay(),
         };
       });

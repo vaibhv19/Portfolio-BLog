@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchGitHubContributions } from "@/lib/github";
 
-export const revalidate = 3600; // Cache and revalidate hourly
 export const dynamic = "force-dynamic";
 
 export async function GET() {
